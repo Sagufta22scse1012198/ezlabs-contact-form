@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EZ Labs - Home (Contact Form)</title>
+  <style>
+    /* Simple reset */
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    html,body,#root{height:100%}
+    body{background:linear-gradient(180deg,#f7fbff 0%, #ffffff 100%);color:#0f172a; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;}
+
+    /* Layout */
+    .container{
+      max-width:1100px;
+      margin:32px auto;
+      padding:24px;
+      display:grid;
+      grid-template-columns: 1fr 420px;
+      gap:32px;
+      align-items:start;
+    }
+
+    /* Left column hero */
+    .hero{
+      padding:28px;
+      border-radius:16px;
+      background:linear-gradient(180deg, rgba(13,71,161,0.03), rgba(7,89,133,0.02));
+      box-shadow: 0 6px 20px rgba(2,6,23,0.04);
+    }
+    .eyebrow{display:inline-block;padding:6px 10px;border-radius:8px;background:#e8f0ff;color:#0b4aa0;font-weight:600;font-size:13px;margin-bottom:16px;}
+    h1{font-size:28px;line-height:1.05;margin-bottom:12px;color:#072b4f;}
+    p.lead{color:#334155;font-size:15px;margin-bottom:18px;}
+
+    /* Features grid */
+    .features{display:grid;grid-template-columns:repeat(2, minmax(0,1fr));gap:12px;margin-top:8px;}
+    .feature{background:white;padding:12px;border-radius:10px;border:1px solid rgba(15,23,42,0.04);display:flex;gap:12px;align-items:center;}
+    .feature .dot{width:44px;height:44px;border-radius:10px;background:linear-gradient(180deg,#dbeafe,#bfdbfe);display:flex;align-items:center;justify-content:center;font-weight:700;color:#0b4aa0;}
+
+    /* Right column form */
+    .card{background:white;padding:20px;border-radius:14px;border:1px solid rgba(2,6,23,0.04);box-shadow:0 8px 30px rgba(2,6,23,0.04);}
+    form .row{display:flex;gap:12px;margin-bottom:12px;}
+    form input, form textarea {
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid #e6eef8;
+      background:#fbfdff;
+      font-size:14px;
+      outline:none;
+      transition:box-shadow .15s, border-color .15s, transform .08s;
+    }
+    form input:focus, form textarea:focus {border-color:#7aa7ff; box-shadow:0 4px 18px rgba(58,123,255,0.12); transform:translateY(-1px);}
+    textarea{min-height:110px; resize:vertical;}
+    label{font-size:13px;color:#475569;margin-bottom:6px;display:block;font-weight:600;}
+    .btn{
+      display:inline-flex;gap:10px;align-items:center;justify-content:center;
+      padding:10px 14px;border-radius:10px;border:none;background-image:linear-gradient(90deg,#0066ff,#2aa7ff);color:white;font-weight:700;cursor:pointer;
+      box-shadow:0 8px 20px rgba(33,100,255,0.12);
+    }
+    .btn:disabled{opacity:0.6;cursor:not-allowed}
+    .muted{font-size:13px;color:#64748b;margin-top:10px;}
+
+    /* messages */
+    .message{margin-top:12px;padding:10px;border-radius:8px;font-weight:600;}
+    .message.success{background:#ecfdf5;color:#065f46;border:1px solid rgba(6,95,70,0.08);}
+    .message.error{background:#fffbeb;color:#92400e;border:1px solid rgba(146,64,14,0.08);}
+
+    /* small screens */
+    @media (max-width:900px){
+      .container{grid-template-columns:1fr; padding:18px;}
+      .card{margin-top:12px;}
+      h1{font-size:22px}
+    }
+
+    /* subtle micro-animation for submit */
+    .pulse{
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse{
+      0%{transform:scale(1)}
+      50%{transform:scale(1.02)}
+      100%{transform:scale(1)}
+    }
+
+    /* small footer */
+    footer{max-width:1100px;margin:18px auto;padding:8px 24px;color:#64748b;font-size:13px;text-align:center}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Load React & Babel via CDN so this file is standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+  <!-- App code -->
+  <script type="text/babel">
+    const {useState} = React;
+
+    function App(){
+      const API_ENDPOINT = "https://vernanbackend.ezlab.in/api/contact-us/";
+
+      const [form, setForm] = useState({name:"", email:"", phone:"", message:""});
+      const [errors, setErrors] = useState({});
+      const [loading, setLoading] = useState(false);
+      const [result, setResult] = useState(null); // {type:'success'|'error', text:''}
+
+      function handleChange(e){
+        const {name, value} = e.target;
+        setForm(prev => ({...prev, [name]: value}));
+        setErrors(prev => ({...prev, [name]: null}));
+        setResult(null);
+      }
+
+      function validate(){
+        const e = {};
+        if(!form.name.trim()) e.name = "Name is required";
+        if(!form.email.trim()) e.email = "Email is required";
+        else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Enter a valid email";
+        if(!form.phone.trim()) e.phone = "Phone is required";
+        else if(!/^[0-9+\-()\s]{6,20}$/.test(form.phone)) e.phone = "Enter a valid phone";
+        if(!form.message.trim()) e.message = "Message is required";
+        return e;
+      }
+
+      async function handleSubmit(e){
+        e.preventDefault();
+        setResult(null);
+
+        const v = validate();
+        if(Object.keys(v).length){
+          setErrors(v);
+          return;
+        }
+
+        setLoading(true);
+        try{
+          const payload = {
+            name: form.name.trim(),
+            email: form.email.trim(),
+            phone: form.phone.trim(),
+            message: form.message.trim()
+          };
+
+          const res = await fetch(API_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if(res.ok){
+            const json = await res.json();
+            // show success message
+            setResult({type:'success', text:'Form Submitted'});
+            // optionally reset
+            setForm({name:"", email:"", phone:"", message:""});
+            setErrors({});
+          } else {
+            // read body to show server error if available
+            let text = 'Submission failed';
+            try{
+              const j = await res.json();
+              if(j && j.message) text = j.message;
+            }catch(_){}
+            setResult({type:'error', text: text + ` (status ${res.status})`});
+          }
+        } catch(err){
+          setResult({type:'error', text: 'Network error or CORS issue: ' + (err.message || err)});
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      return (
+        <div>
+          <div className="container">
+            <section className="hero">
+              <span className="eyebrow">EZ Labs</span>
+              <h1>We build product experiences that delight users.</h1>
+              <p className="lead">Single-page demo: recreate the home page UI and submit contact details via the provided API. Responsive layout and form validation are included.</p>
+
+              <div className="features" aria-hidden>
+                <div className="feature">
+                  <div className="dot">UI</div>
+                  <div>
+                    <div style={{fontWeight:700}}>Pixel-perfect UI</div>
+                    <div style={{fontSize:13,color:"#64748b"}}>Responsive, accessible layout</div>
+                  </div>
+                </div>
+
+                <div className="feature">
+                  <div className="dot">API</div>
+                  <div>
+                    <div style={{fontWeight:700}}>API integration</div>
+                    <div style={{fontSize:13,color:"#64748b"}}>POSTs contact form to the endpoint</div>
+                  </div>
+                </div>
+
+                <div className="feature">
+                  <div className="dot">Form</div>
+                  <div>
+                    <div style={{fontWeight:700}}>Validation</div>
+                    <div style={{fontSize:13,color:"#64748b"}}>Client-side email & required checks</div>
+                  </div>
+                </div>
+
+                <div className="feature">
+                  <div className="dot">Responsive</div>
+                  <div>
+                    <div style={{fontWeight:700}}>Mobile first</div>
+                    <div style={{fontSize:13,color:"#64748b"}}>Adjusts across devices</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <aside className="card" aria-labelledby="contactHeading">
+              <h2 id="contactHeading" style={{marginBottom:10}}>Contact Us</h2>
+              <p className="muted">Fill the form and we will get back to you. (Demo posts to provided endpoint)</p>
+
+              <form onSubmit={handleSubmit} noValidate>
+                <div style={{marginTop:12}}>
+                  <label htmlFor="name">Name</label>
+                  <input id="name" name="name" value={form.name} onChange={handleChange} placeholder="Your full name" />
+                  {errors.name && <div style={{color:"#b91c1c", fontSize:13, marginTop:6}}>{errors.name}</div>}
+                </div>
+
+                <div className="row" style={{marginTop:8}}>
+                  <div style={{flex:1}}>
+                    <label htmlFor="email">Email</label>
+                    <input id="email" name="email" value={form.email} onChange={handleChange} placeholder="you@example.com" />
+                    {errors.email && <div style={{color:"#b91c1c", fontSize:13, marginTop:6}}>{errors.email}</div>}
+                  </div>
+
+                  <div style={{flex:1}}>
+                    <label htmlFor="phone">Phone</label>
+                    <input id="phone" name="phone" value={form.phone} onChange={handleChange} placeholder="+91 98765 43210" />
+                    {errors.phone && <div style={{color:"#b91c1c", fontSize:13, marginTop:6}}>{errors.phone}</div>}
+                  </div>
+                </div>
+
+                <div style={{marginTop:8}}>
+                  <label htmlFor="message">Message</label>
+                  <textarea id="message" name="message" value={form.message} onChange={handleChange} placeholder="How can we help you?" />
+                  {errors.message && <div style={{color:"#b91c1c", fontSize:13, marginTop:6}}>{errors.message}</div>}
+                </div>
+
+                <div style={{display:'flex', gap:12, marginTop:14, alignItems:'center', flexWrap:'wrap'}}>
+                  <button type="submit" className={`btn ${loading ? 'pulse' : ''}`} disabled={loading}>
+                    {loading ? 'Submitting...' : 'Submit'}
+                  </button>
+
+                  <button type="button" onClick={() => { setForm({name:"",email:"",phone:"",message:""}); setErrors({}); setResult(null); }} style={{background:'transparent',border:'none',color:'#0b4aa0',fontWeight:700,cursor:'pointer'}}>
+                    Reset
+                  </button>
+                </div>
+
+                {result && <div className={`message ${result.type === 'success' ? 'success' : 'error'}`} role="status" style={{marginTop:12}}>{result.text}</div>}
+              </form>
+
+              <div className="muted" style={{marginTop:16,fontSize:13}}>
+                Note: The demo posts to <code style={{background:'#f1f5f9',padding:'2px 6px',borderRadius:6}}>vernanbackend.ezlab.in/api/contact-us/</code>. If you see a CORS/network error in your browser console, run via a localhost server (instructions below).
+              </div>
+            </aside>
+          </div>
+
+          <footer>
+            Built for the Front-End Intern test • Responsive demo • Try submitting the form to see "Form Submitted".
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
